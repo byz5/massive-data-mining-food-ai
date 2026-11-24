@@ -230,3 +230,6 @@ data/*
 
 # Personal VS Code settings
 .vscode/
+
+!data/calories.csv
+!data/calories_final.csv
