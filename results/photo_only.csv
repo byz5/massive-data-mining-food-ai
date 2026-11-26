@@ -1,0 +1,2 @@
+model,split,top1,per_class,cal_mae
+photo_only_b1wide,val,0.8178217821782178,0.8178217821782178,15.301544554455447
