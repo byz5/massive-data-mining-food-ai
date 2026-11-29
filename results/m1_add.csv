@@ -1,0 +1,3 @@
+model,split,top1,per_class,cal_mae
+m1_add_classname,val,1.0,1.0,0.0
+m1_add_vague,val,0.996039603960396,0.996039603960396,0.04356435643564356
