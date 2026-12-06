@@ -1,4 +1,4 @@
-# Massive Data Mining Food AI
+# Massive Data Mining Project: Food Calorie Estimator
 
 This project identifies food in photos using CLIP and estimates calories using a table of 101 Food-101 categories. It also compares:
 
@@ -80,16 +80,39 @@ Show more food matches:
 python src/estimate_calories.py path/to/image.jpg --top-k 5
 ```
 
-Example:
+### Example
+
+Run the script on a photo (here, a hamburger saved as `images/test1.png`):
+
+```bash
+python src/estimate_calories.py images/test1.png
+```
+
+Output:
 
 ```text
-Likely foods:
-1. apple pie
-2. carrot cake
-3. cheesecake
+Loading CLIP on mps; the model downloads the first time it runs...
 
-Estimated calories: about 296 kcal
+Likely foods (CLIP scores are relative, not calibrated probabilities):
+1. hamburger — 80.3% relative score
+2. poutine — 4.6% relative score
+3. french fries — 3.8% relative score
+
+Estimated calories: about 528 kcal
+Based on the table's assumed serving of 200 g (264 kcal per 100 g).
+This does not measure the actual portion size; treat it as a rough estimate.
 ```
+
+How to read it:
+
+- **Likely foods:** the top 3 Food-101 classes by CLIP similarity (use `--top-k 5` for more). The percentages are
+  relative scores across the 101 classes, not calibrated probabilities, so 80.3% does not mean "80.3% sure".
+- **Estimated calories:** computed for the top-1 class only: 264 kcal per 100 g × 200 g assumed serving / 100 = 528 kcal.
+  The serving size is a fixed value from `data/calories_final.csv`; it is not measured from the photo.
+- **Device line:** `Loading CLIP on mps` means Apple GPU acceleration. You will see `cuda` on an NVIDIA GPU or `cpu` otherwise.
+  The first run downloads the CLIP model, so it is slower.
+- On first run you may also see harmless messages from PyTorch (the macOS redirects note) and Hugging Face (a request to set
+  `HF_TOKEN`). They do not affect the result.
 
 ## Calorie Table
 
