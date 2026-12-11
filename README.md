@@ -6,7 +6,7 @@ This repo has the code for our final project. We use CLIP features from Food-101
 
 ## Setup
 
-We used Python 3.11. No GPU is needed; everything runs on a regular laptop CPU (it will also use an Apple or NVIDIA GPU if you have one). Food-101 needs about 5 GB of space.
+We used Python 3.11. and Food-101 needs about 5 GB of space.
 
 ```bash
 pip install torch torchvision transformers pandas numpy scikit-learn scipy matplotlib requests tqdm Pillow
@@ -26,7 +26,7 @@ python src/finalize_calories.py     # make calorie ranges -> data/calories_final
 python src/extract_features.py      # get CLIP features (slowest step, ~30-60 min, resumes if stopped)
 python src/make_text.py             # make text A, B and C
 python src/zero_shot.py             # zero-shot CLIP baselines
-python src/train.py 0 1 2           # train all models with seeds 0, 1 and 2 (a few minutes)
+python src/train.py 0 1 2           # train all models with seeds 0, 1 and 2 
 python src/analyze.py               # summary table, top 10 foods, bar chart
 ```
 
@@ -43,7 +43,7 @@ Everything gets saved in the `results/` folder:
 
 To check that everything runs before doing the full thing, set `SMOKE=1`. It only uses a few images and saves to `data/features_smoke/`, so it won't touch the real files. Ignore the numbers it gives.
 
-Windows PowerShell (what we used):
+Windows PowerShell:
 ```powershell
 $env:SMOKE="1"
 python src\extract_features.py; python src\make_text.py; python src\zero_shot.py; python src\train.py 0; python src\analyze.py
@@ -59,7 +59,7 @@ unset SMOKE
 
 ## Calorie demo
 
-You can also try it on your own picture. The demo uses zero-shot CLIP (it compares the photo to all 101 food names), not the models we trained.
+You can also try it on your own picture. The demo uses zero-shot CLIP, not the models we trained.
 
 ```bash
 python src/estimate_calories.py path/to/image.jpg
@@ -84,9 +84,3 @@ Estimated calories: about 528 kcal
 Based on the table's assumed serving of 200 g (264 kcal per 100 g).
 This does not measure the actual portion size; treat it as a rough estimate.
 ```
-
-Some notes on the output:
-- The percentages are relative scores across the 101 foods, so 80.3% doesn't mean the model is 80.3% sure.
-- The calories are only for the top guess: 264 kcal per 100 g x 200 g / 100 = 528 kcal. The 200 g is our guessed serving size from `data/calories_final.csv`, not something measured from the photo.
-- `mps` means it ran on an Apple GPU. You'll see `cuda` on an NVIDIA GPU or `cpu` otherwise. The first run is slower because it downloads CLIP.
-- You might also see some harmless warnings from PyTorch or Hugging Face (like a message about `HF_TOKEN`). They don't change the result.
