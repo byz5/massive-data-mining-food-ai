@@ -1,94 +1,76 @@
-# Massive Data Mining Project: Food Calorie Estimator
+# CS 550 Final Project - Calories from Food Photos + Text
 
-This project identifies food in photos using CLIP and estimates calories using a table of 101 Food-101 categories. It also compares:
+Group 2: Brian Zhao, Anna Lu, Benjamin Huang
 
-- A trained photo-only classification model
-- Zero-shot classification using class names
-- Zero-shot classification using food descriptions
-- Estimated calories based on assumed serving sizes
-
-## Requirements
-
-- Python 3.11 or newer
-- Approximately 5 GB of storage for Food-101
-- Python packages:
-
-```bash
-pip install torch torchvision transformers pandas scikit-learn requests tqdm Pillow numpy
-```
-
-## How It Works
-
-1. `prepare_data.py` downloads the Food-101 dataset and creates a training/validation split.
-2. `extract_features.py` converts Food-101 images into CLIP features.
-3. `make_text.py` creates text descriptions for zero-shot food classification.
-4. `photo_only.py` trains a neural network to classify foods from image features.
-5. `zero_shot.py` compares image features with class names or descriptions.
-6. `estimate_calories.py` identifies a food in a photo and calculates estimated calories from `data/calories_final.csv`.
-
-The calorie estimate uses:
-
-```text
-calories per 100 g × assumed portion grams / 100
-```
-
-This is only an estimate and does not measure the actual portion in the photo.
+This repo has the code for our final project. We use CLIP features from Food-101 photos to test whether adding a short text description helps a model guess the food (and its calories) better than the photo alone. All the details and results are in our report in the `report/` folder.
 
 ## Setup
 
-Run these commands from the repository root:
+We used Python 3.11. No GPU is needed; everything runs on a regular laptop CPU (it will also use an Apple or NVIDIA GPU if you have one). Food-101 needs about 5 GB of space.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install torch torchvision transformers pandas scikit-learn requests tqdm Pillow numpy
+pip install torch torchvision transformers pandas numpy scikit-learn scipy matplotlib requests tqdm Pillow
 ```
 
-## Download the Dataset
+Run all commands from the main repo folder, because the scripts use relative paths.
+
+## Data
+
+Food-101 is too big for GitHub, so the first script downloads it into `data/` for you. Our calorie table is already in the repo at `data/calories.csv`. We made it by hand with kcal per 100 g and a guessed serving size for each food.
+
+## Running everything
 
 ```bash
-python src/prepare_data.py
+python src/prepare_data.py          # download Food-101 + make the train/val split
+python src/finalize_calories.py     # make calorie ranges -> data/calories_final.csv
+python src/extract_features.py      # get CLIP features (slowest step, ~30-60 min, resumes if stopped)
+python src/make_text.py             # make text A, B and C
+python src/zero_shot.py             # zero-shot CLIP baselines
+python src/train.py 0 1 2           # train all models with seeds 0, 1 and 2 (a few minutes)
+python src/analyze.py               # summary table, top 10 foods, bar chart
 ```
 
-This downloads Food-101 into `data/` and creates:
+Everything gets saved in the `results/` folder:
+- `zero_shot.csv`: zero-shot results
+- `results.csv`: every model, text type and seed
+- `summary.csv`: mean and std for each model
+- `top10_improved.csv` / `top10_worsened.csv`: foods that text B helped or hurt the most
+- `top1.png`: bar chart of accuracy
+- `preds/`: saved test predictions for every model and seed
 
-```text
-data/splits/split.json
+
+## Quick test
+
+To check that everything runs before doing the full thing, set `SMOKE=1`. It only uses a few images and saves to `data/features_smoke/`, so it won't touch the real files. Ignore the numbers it gives.
+
+Windows PowerShell (what we used):
+```powershell
+$env:SMOKE="1"
+python src\extract_features.py; python src\make_text.py; python src\zero_shot.py; python src\train.py 0; python src\analyze.py
+Remove-Item Env:SMOKE
 ```
 
-## Run the Full Project
-
+Mac/Linux:
 ```bash
-python src/extract_features.py
-python src/make_text.py
-python src/zero_shot.py
-python src/photo_only.py
+export SMOKE=1
+python src/extract_features.py && python src/make_text.py && python src/zero_shot.py && python src/train.py 0 && python src/analyze.py
+unset SMOKE
 ```
 
-The project creates feature files in `data/features/` and results in `data/results/`.
+## Calorie demo
 
-## Estimate Calories for an Image
+You can also try it on your own picture. The demo uses zero-shot CLIP (it compares the photo to all 101 food names), not the models we trained.
 
 ```bash
 python src/estimate_calories.py path/to/image.jpg
-```
-
-Show more food matches:
-
-```bash
 python src/estimate_calories.py path/to/image.jpg --top-k 5
 ```
 
-### Example
-
-Run the script on a photo (here, a hamburger saved as `images/test1.png`):
+For example, on a hamburger photo saved as `images/test1.png`:
 
 ```bash
 python src/estimate_calories.py images/test1.png
 ```
-
-Output:
 
 ```text
 Loading CLIP on mps; the model downloads the first time it runs...
@@ -103,42 +85,8 @@ Based on the table's assumed serving of 200 g (264 kcal per 100 g).
 This does not measure the actual portion size; treat it as a rough estimate.
 ```
 
-How to read it:
-
-- **Likely foods:** the top 3 Food-101 classes by CLIP similarity (use `--top-k 5` for more). The percentages are
-  relative scores across the 101 classes, not calibrated probabilities, so 80.3% does not mean "80.3% sure".
-- **Estimated calories:** computed for the top-1 class only: 264 kcal per 100 g × 200 g assumed serving / 100 = 528 kcal.
-  The serving size is a fixed value from `data/calories_final.csv`; it is not measured from the photo.
-- **Device line:** `Loading CLIP on mps` means Apple GPU acceleration. You will see `cuda` on an NVIDIA GPU or `cpu` otherwise.
-  The first run downloads the CLIP model, so it is slower.
-- On first run you may also see harmless messages from PyTorch (the macOS redirects note) and Hugging Face (a request to set
-  `HF_TOKEN`). They do not affect the result.
-
-## Calorie Table
-
-The project uses:
-
-- `data/calories.csv`: calorie and portion data
-- `data/calories_final.csv`: final calorie values and estimated ranges
-
-To rebuild the calorie range file:
-
-```bash
-python src/finalize_calories.py
-```
-
-## Smoke Test
-
-A smoke test processes fewer images:
-
-```bash
-SMOKE=1 python src/extract_features.py
-SMOKE=1 python src/make_text.py
-SMOKE=1 python src/zero_shot.py
-SMOKE=1 python src/photo_only.py
-```
-
-## Notes
-
-- The calorie estimate does not account for unknown ingredients or actual serving size.
-- Food-101 provides category labels, not calorie ground truth.
+Some notes on the output:
+- The percentages are relative scores across the 101 foods, so 80.3% doesn't mean the model is 80.3% sure.
+- The calories are only for the top guess: 264 kcal per 100 g x 200 g / 100 = 528 kcal. The 200 g is our guessed serving size from `data/calories_final.csv`, not something measured from the photo.
+- `mps` means it ran on an Apple GPU. You'll see `cuda` on an NVIDIA GPU or `cpu` otherwise. The first run is slower because it downloads CLIP.
+- You might also see some harmless warnings from PyTorch or Hugging Face (like a message about `HF_TOKEN`). They don't change the result.
